@@ -28,6 +28,12 @@
       </template>
     </div>
 
+    <!-- 重部署信号核验专项入口 -->
+    <div v-if="meta.key === 'tracking_device'" class="redeploy-entry">
+      <span>回收再部署的信号核验、补传重试与回执核对请进入专项工作台：</span>
+      <RouterLink class="link-tag strong" to="/redeployment">重部署信号核验工作台 →</RouterLink>
+    </div>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -160,7 +166,7 @@ const {
   createValues, createWarnings, expandedRow, currentRole, canCreate, crossRefs,
   stats, statusSummary, getRowRefs, toggleRowRefs, getAvailableActions,
   isWarnAction, isActionDisabled, onFieldChange, resetFilters, exportRows,
-  openCreate, submitCreate, runAction,
+  openCreate, submitCreate, runAction, reload,
 } = useWorkbench(() => props.moduleKey)
 </script>
 
@@ -183,6 +189,20 @@ const {
   font-size: 12px;
 }
 .link-tag:hover { background: #dce9cc; }
+.redeploy-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #eef6ec;
+  border: 1px solid #b9d4b3;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #344e40;
+}
+.link-tag.strong { font-weight: 700; font-size: 13px; }
 .role-select {
   padding: 6px 10px;
   border: 1px solid #9eafa4;

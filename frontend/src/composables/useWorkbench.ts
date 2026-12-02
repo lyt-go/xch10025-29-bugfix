@@ -28,12 +28,26 @@ const linkMap: Record<string, { module: string; label: string }[]> = {
   tracking_device: [
     { module: 'species_register', label: '物种登记' },
     { module: 'location_record', label: '位置记录' },
+    { module: 'device_deployment', label: '设备部署期' },
+    { module: 'signal_receipt', label: '信号回执' },
     { module: 'migration_track', label: '迁徙路线' },
   ],
   location_record: [
     { module: 'tracking_device', label: '追踪设备' },
+    { module: 'device_deployment', label: '设备部署期' },
+    { module: 'signal_receipt', label: '信号回执' },
     { module: 'migration_track', label: '迁徙路线' },
     { module: 'data_analysis', label: '数据分析' },
+  ],
+  device_deployment: [
+    { module: 'tracking_device', label: '追踪设备' },
+    { module: 'location_record', label: '位置记录' },
+    { module: 'signal_receipt', label: '信号回执' },
+  ],
+  signal_receipt: [
+    { module: 'tracking_device', label: '追踪设备' },
+    { module: 'device_deployment', label: '设备部署期' },
+    { module: 'location_record', label: '位置记录' },
   ],
   migration_track: [
     { module: 'location_record', label: '位置记录' },
@@ -169,6 +183,8 @@ export function useWorkbench(moduleKey: () => string) {
       const target = targets[action]
       if (!target) return false
       const targetIndex = meta.value.statuses.indexOf(target)
+      // 状态不变的复核类动作（如回执的分区复核/逐点确认）在当前状态下始终可执行
+      if (targetIndex === currentIndex) return true
       return targetIndex > currentIndex || action.includes('退回') || action.includes('重查') || action.includes('更新')
     })
   }
@@ -246,10 +262,14 @@ export function useWorkbench(moduleKey: () => string) {
     }
   }
 
-  async function runAction(action: string, row: EntryRow) {
+  async function runAction(
+    action: string,
+    row: EntryRow,
+    context?: Record<string, string | number>,
+  ) {
     errorMessage.value = ''
     try {
-      const result = await applyAction(meta.value.key, Number(row.id), action)
+      const result = await applyAction(meta.value.key, Number(row.id), action, context)
       if (!result.ok) throw new Error(result.message)
       await reload()
     } catch (error) {

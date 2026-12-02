@@ -5,6 +5,7 @@
       <nav class="nav-list">
         <RouterLink to="/" class="nav-item">运营概览</RouterLink>
         <RouterLink to="/cross-links" class="nav-item">数据链路</RouterLink>
+        <RouterLink to="/redeployment" class="nav-item nav-special">重部署信号核验</RouterLink>
         <RouterLink v-for="item in navItems" :key="item.path" :to="item.path" class="nav-item">
           {{ item.label }}
         </RouterLink>
@@ -46,6 +47,8 @@ const navItems = [
   { label: "物种登记", path: "/species_register" },
   { label: "追踪设备", path: "/tracking_device" },
   { label: "位置记录", path: "/location_record" },
+  { label: "设备部署期", path: "/device_deployment" },
+  { label: "信号回执", path: "/signal_receipt" },
   { label: "行为观测", path: "/behavior_observe" },
   { label: "栖息地调查", path: "/habitat_survey" },
   { label: "种群普查", path: "/population_census" },

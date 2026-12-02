@@ -3,7 +3,7 @@
     <header class="page-head">
       <div>
         <h2>数据链路总览</h2>
-        <p class="page-desc">展示18个业务模块之间的8条跨模块数据链路，每条链路关联多个模块</p>
+        <p class="page-desc">展示20个业务模块之间的8条跨模块数据链路，每条链路关联多个模块</p>
       </div>
     </header>
 
@@ -106,7 +106,7 @@ async function loadData() {
 
     // 构建上下游关系
     const mods = new Set<string>()
-    for (const l of data.links) mods.add(...l.nodes)
+    for (const l of data.links) for (const node of l.nodes) mods.add(node)
     const snapList: Snap[] = []
     for (const mod of mods) {
       const up: string[] = []

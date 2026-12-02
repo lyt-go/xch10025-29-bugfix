@@ -11,11 +11,13 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/views/RedeploymentWorkbench.vue 重部署信号核验专项工作台
+│   ├── src/data/modules.ts              20个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/redeployment.py 回收再部署/补传/凭据/回执专项接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
@@ -52,7 +54,9 @@ npm run dev
 | --- | --- | --- | --- |
 | 物种登记 | `species_register` | 物种档案 | 物种名称、保护等级、分布区域 |
 | 追踪设备 | `tracking_device` | 设备档案 | 设备编号、设备类型、佩戴对象 |
-| 位置记录 | `location_record` | 位置数据 | 设备编号、经纬度、海拔高度 |
+| 设备部署期 | `device_deployment` | 部署期记录 | 部署期编号、设备编号、部署轮次 |
+| 位置记录 | `location_record` | 位置数据 | 设备编号、原始报文编号、关联部署期、归属核实状态、定位精度 |
+| 信号回执 | `signal_receipt` | 信号回执 | 回执编号、部署期编号、采用定位、定位精度、坐标快照 |
 | 行为观测 | `behavior_observe` | 观测记录 | 观测对象、行为类型、起止时间 |
 | 栖息地调查 | `habitat_survey` | 调查数据 | 调查区域、植被类型、水源距离 |
 | 种群普查 | `population_census` | 普查记录 | 普查区域、目标物种、调查方法 |
@@ -75,3 +79,23 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 回收再部署的信号核验（防误判）
+
+设备按设备编号管理，但**信号校验不再只按设备编号**：
+
+1. 每次「确认部署」自动开立一条 `device_deployment` 部署期（回收即结束，再部署开新一轮）。
+2. 位置记录带 `原始报文编号`、`关联部署期`、`归属核实状态`、`定位精度`：
+   - 现场补传报文按「设备编号+原始报文编号」幂等去重，响应中断后重试不产生重复定位，
+     同一分钟不同报文（如 L17、L18）各自独立成条；
+   - 两轮部署交界的补传先进入「待核实归属」，核实为本轮/上一轮后才挂到对应部署期，
+     归属未核清不能让设备标记为信号正常。
+3. 「标记正常」只能采用**当前部署期内、归属本轮、非异常且带证据**的一条定位，并生成
+   `signal_receipt` 回执，固化部署期、采用的位置记录/报文与**采用时坐标快照**。
+   上一轮留存定位无法让新一轮提前变正常；历史轨迹仍可按原部署期查询。
+4. 采集凭据可在补传中断后继续补交（幂等），与原始报文共同构成两份有效证据。
+5. 回执按精度办理到场复核：分区级只能办分区复核，逐点确认必须用点位级回执；
+   事后纠正位置坐标不影响回执保存的历史快照。
+
+专项操作集中在前端「重部署信号核验」工作台（`/redeployment`）与后端
+`/api/redeployment/*` 接口；端到端场景脚本见 `scripts/e2e_redeployment.py`。
